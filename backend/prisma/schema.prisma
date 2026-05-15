@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Definimos los roles y estados como Enums (tipos fijos)
+enum Role {
+  ADMIN
+  MEDICO
+  PACIENTE
+}
+
+enum PrescriptionStatus {
+  PENDING
+  CONSUMED
+}
+
+// Tabla de Usuarios
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(PACIENTE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  prescriptionsGiven    Prescription[] @relation("DoctorToPrescription")
+  prescriptionsReceived Prescription[] @relation("PatientToPrescription")
+}
+
+// Tabla de Prescripciones (Recetas)
+model Prescription {
+  id        String             @id @default(uuid())
+  notes     String?
+  status    PrescriptionStatus @default(PENDING)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  doctorId  String
+  doctor    User   @relation("DoctorToPrescription", fields: [doctorId], references: [id])
+  patientId String
+  patient   User   @relation("PatientToPrescription", fields: [patientId], references: [id])
+  
+  items     PrescriptionItem[]
+}
+
+// Tabla de los Ítems dentro de una receta
+model PrescriptionItem {
+  id             String       @id @default(uuid())
+  name           String
+  dosage         String?      
+  quantity       Int?         
+  instructions   String?      
+
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+}
